@@ -6,7 +6,7 @@ This study identifies a DNA methylation signature
 specific to human atherosclerotic plaque and asks whether it can be detected in
 cell-free DNA (cfDNA) in the plasma of patients with suspected CAD.
 
-All code lives in a single script, [`Scripts_plaque_biomarker_paper.R`](Scripts_plaque_biomarker_paper.R), organised
+All code lives in a single script, [`figures_NatCVR.R`](figures_NatCVR.R), organised
 by figure. Panels A of Figures 1, 2, 4 and 5 are schematics and have no code.
 
 ## Cohorts
