@@ -250,11 +250,8 @@ script**, one row per woman:
    concentrations. Plates 1 and 2 are pooled.
 3. **Outliers**: a sample is "present" at ≥10 unmethylated copies/µl, a cut that
    falls in an empty gap of every assay. Present samples above the Tukey fence
-   (Q3 + 1.5 × IQR of log10 %) are excluded. For cg10604646 the fence was set on
-   plate 1, the first plate analysed, which excludes two women; for cg12633739
-   and cg24060527, with too few present samples per plate, it uses both plates
-   and excludes nobody.
-
+   (Q3 + 1.5 × IQR of log10 %) are excluded.
+   
 ### Risk models
 
 The CREW-IMAGO models start from the three `crew_*` sets above. The UCORBIO
@@ -263,8 +260,7 @@ the 322 patients with clinical and plasma ddPCR data, with
 `Unmethylation_CpG1_cfdna`, `_CpG2_cfdna` and `_CpG3_cfdna`, `Combined_Group`,
 `Age`, `Sex`, `Diabetes`, `Hypertension`, `Smoking`, `Statins`,
 `Hypercholesterolemia`, `Total cholesterol`, `HDL`, `Indication` and
-`Indication2` (referral indication, from which the chest-pain type of the CAD
-Consortium score is derived).
+`Indication2` (referral indication, from which the chest-pain type of the ESC RF-CL is derived).
 
 ## cfDNA sequencing pipeline
 
