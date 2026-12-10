@@ -4,7 +4,10 @@ Analysis code for the main figures.
 
 This study identifies a DNA methylation signature
 specific to human atherosclerotic plaque and asks whether it can be detected in
-cell-free DNA (cfDNA) in the plasma of patients with suspected CAD.
+cell-free DNA (cfDNA) in the plasma of patients with suspected CAD. The three
+lead CpGs are then measured by ddPCR in a second, independent cohort of
+middle-aged women with coronary CT angiography (CREW-IMAGO), and their added
+value over established clinical risk scores is tested in both ddPCR cohorts.
 
 The analysis is split by data type and run in order. Panels A of Figures 1, 2,
 4 and 5 are schematics and have no code.
@@ -14,7 +17,7 @@ The analysis is split by data type and run in order. Panels A of Figures 1, 2,
 | [`00_shared.R`](00_shared.R) | Libraries, constants and the helper functions the other three use. |
 | [`01_plaque_tissue.R`](01_plaque_tissue.R) | Athero-Express plaque tissue: the methylation signature and its cell of origin. |
 | [`02_cfdna_wgms.R`](02_cfdna_wgms.R) | Plasma cfDNA by whole-genome methylation sequencing. |
-| [`03_cfdna_ddpcr.R`](03_cfdna_ddpcr.R) | The three lead CpGs by ddPCR, in tissue and in plasma. |
+| [`03_cfdna_ddpcr.R`](03_cfdna_ddpcr.R) | The three lead CpGs by ddPCR, in tissue and in plasma (UCORBIO and CREW-IMAGO), and the risk-model analyses in both cohorts. |
 
 Upstream of all of them,
 [`cfdna_wgems_processing.py`](cfdna_wgems_processing.py) takes the plasma cfDNA
@@ -35,7 +38,8 @@ The three numbered scripts build on each other, so run them in order after
 | --- | --- |
 | **Athero-Express (AE)** | Carotid endarterectomy plaques. n=464 (135 women, 329 men) for discovery; a further n=190 (32 women, 158 men) as internal validation; n=371 with matched bulk RNA-seq; n=46 with single-cell RNA-seq. |
 | **External plaque datasets** | One carotid plaque dataset (n=19) and two paired aortic datasets representing advanced (n=15) and early (n=15) lesions. |
-| **UCORBIO** | Patients with suspected CAD undergoing coronary angiography. n=52 with whole-genome methylation sequencing of plasma cfDNA; n=322 with the ddPCR assay (52 of whom overlap). |
+| **UCORBIO** | Patients with suspected CAD undergoing coronary angiography. n=52 with whole-genome methylation sequencing of plasma cfDNA; n=322 with the ddPCR assay (52 of whom overlap). The risk models use the 163 patients referred for suspected stable CAD as the primary analysis and the full cohort as a sensitivity analysis. |
+| **CREW-IMAGO** | Women aged 45-55 years with a history of preeclampsia, with coronary CT angiography (any plaque; maximal stenosis grade 0-2; plaque volume and composition). n=132 with CCTA and plasma ddPCR, of whom 119 (cg10604646), 120 (cg12633739) and 116 (cg24060527) have a valid result after QC and outlier exclusion. |
 
 Plaque methylation was measured on the Infinium HumanMethylation450 BeadChip
 (423,207 CpGs after QC). The reference atlas comprises 26 published human cell
@@ -49,7 +53,8 @@ types and tissues.
 | **2** | Trace the signature back to a plaque cell type, using the atlas, bulk plaque RNA-seq and single-cell plaque RNA-seq. |
 | **3** | Deconvolute whole-genome methylation sequencing of plasma cfDNA and compare estimated plaque-derived cfDNA (p-cfDNA) between patients with and without CAD. |
 | **4** | Show that the three lead CpGs are plaque-specific in tissue, by microarray and by droplet digital PCR (ddPCR). |
-| **5** | Measure the same three CpGs in plasma cfDNA by ddPCR and compare patients with and without CAD. |
+| **5** | Measure the same three CpGs in plasma cfDNA by ddPCR: patients with and without CAD (UCORBIO), and women with and without coronary plaque on CT (CREW-IMAGO). |
+| **Suppl. 13** | cg12633739 and cg24060527 against plaque presence and stenosis grade in CREW-IMAGO. |
 
 ### Figure 1
 - **1B** Methylation atlas: 2,475 CpGs unmethylated in a cell-type-specific manner (up to 100 per cell type) across 27 cell types including plaque.
@@ -87,9 +92,43 @@ so no cell type is over-represented relative to plaque.
 - **4H-J** ddPCR in plaque-derived SMC-like myofibroblasts vs plaque endothelial cells.
 
 ### Figure 5
-- **5B** Unmethylated cg10604646 in plasma, CAD vs no CAD.
+- **5B** Unmethylated cg10604646 in plasma, CAD vs no CAD (UCORBIO).
 - **5C** The same measure by extent of atherosclerosis, with a linear model on the number of diseased vessels.
-- **5D** Combined signal across all three CpGs.
+- **5E** Unmethylated cg10604646 (% of total) in CREW-IMAGO women with and without plaque on CCTA, with the p-value of a logistic regression of plaque on the rank-normalised signal.
+- **5F** The same signal by maximal stenosis grade (2 / 1 / 0), with pairwise Mann-Whitney p-values.
+
+The script also keeps the combined signal across all three CpGs in UCORBIO,
+CAD vs no CAD.
+
+### Supplementary Figure 13
+- **S13A-B** cg12633739 by plaque presence and by stenosis grade (CREW-IMAGO), drawn as 5E-F.
+- **S13C-D** The same for cg24060527.
+
+### Risk models
+The modelling sections at the end of `03_cfdna_ddpcr.R` test each CpG
+separately, entering the signal after a rank-based inverse normal
+transformation (standardised to unit SD), so that effects are per SD.
+
+**CREW-IMAGO** (outcome: any plaque on CCTA)
+
+- Plaque presence: logistic regression (OR per SD), unadjusted and adjusted for age and DNA isolation batch, with the Mann-Whitney test and the AUC.
+- Stenosis grade: linear regression of its percentile rank (HC3 standard errors), Spearman correlation, Kruskal-Wallis and pairwise Mann-Whitney tests.
+- Plaque composition, in women with plaque and a measured volume: fibrous, fibrofatty, necrotic core and calcified volume as % of total plaque volume, analysed as stenosis grade and corrected for the four components by Benjamini-Hochberg.
+- Added value over SCORE2 (women, low-risk region) and over core risk factors (age, systolic blood pressure, LDL and HDL cholesterol, BMI, smoking).
+
+**UCORBIO** (outcome: angiography-defined CAD; marker = unmethylated cfDNA, ng/ml plasma)
+
+- Added value over a fitted clinical model (age, sex, diabetes, hypertension, smoking, total and HDL cholesterol, statin use) and over the CAD Consortium clinical pre-test probability (Genders et al., BMJ 2012), in patients referred for suspected stable CAD (primary) and in the full cohort.
+
+Added value is measured in the same way in both cohorts: cross-validated AUC
+(200 repetitions of 5-fold CV, stratified by outcome, with identical folds for
+the baseline and baseline + marker models), percentile-bootstrap 95% CIs for
+both AUCs and their difference (3,000 resamples), a likelihood-ratio test, and
+the OR per SD of the marker. All tests are two-sided, and the analyses are
+complete-case.
+
+The results are kept as data frames: `crew_plaque`, `crew_stenosis`,
+`crew_composition`, `crew_added_value` and `ucorbio_added_value`.
 
 
 ## Conventions
@@ -100,6 +139,12 @@ figures almost always plot `1 - beta`. In the ddPCR assay the FAM probe detects
 methylated and the VIC probe unmethylated sequences; the p-cfDNA readout is the
 unmethylated fraction multiplied by the sample's cfDNA concentration, giving
 ng/ml plasma.
+
+The CREW-IMAGO panels instead plot the unmethylated fraction itself,
+100 × U / (U + M) from the methylated (M) and unmethylated (U) concentrations in
+copies/µl. Because many women have no unmethylated signal, the y-axis is
+symmetric-log (linear below 0.01%, logarithmic above), so that zero values
+remain visible.
 
 The three lead CpGs are referred to in the script as:
 
@@ -172,7 +217,7 @@ Each set of panels is built from its own source:
 The cg12633739 sheet stores the *methylated* percentage while the other two
 store the unmethylated percentage, so that one is inverted rather than rescaled.
 
-### Figure 5
+### Figure 5 (UCORBIO)
 
 | Object | Contents |
 | --- | --- |
@@ -187,6 +232,39 @@ assayed samples against the clinical table gives n=322; cg10604646 has a call
 in 284 of those. `Unmethylation_CpG3_cfdna` and `Mean_3CpGs_cfdna` are the
 unmethylated fraction scaled by each sample's own cfDNA concentration, giving
 ng/ml plasma, with the scaling applied per CpG before averaging.
+
+### Figures 5E-F and Supplementary Figure 13 (CREW-IMAGO)
+
+| Object | Contents |
+| --- | --- |
+| `crew_imago_dir` | Folder holding the CREW-IMAGO ddPCR workbooks and clinical table (`nat_CVR/CREW_IMAGO` in the script). |
+| `crew_ddpcr_files` | **Defined in the script**: per CpG, the path of the QuantaSoft workbook and where each plate block sits (sheet, column of the sample id, first data row). The methylated and unmethylated concentrations (copies/µl) are the next two columns, and the cell colour of the sample id carries the QC flag. |
+| `crew_clinical` | CREW-IMAGO clinical table (`analysis_df.csv`), one row per woman keyed on `CI_ID`: `Age`, DNA isolation `batch`, `any_athero` (plaque yes/no), `stenosis` (0-2), `BMI`, `bdsys`, `labchol`, `labhdl`, `labldl`, `Smoking_status` (3 = current), `Diabetes`, `TotalPV` and the fibrous, fibrofatty, necrotic and calcified plaque volumes. |
+
+`crew_cg12633739`, `crew_cg24060527` and `crew_cg10604646` are **built by the
+script**, one row per woman:
+
+1. **QC**: wells flagged red in the ddPCR report (failed) or orange (dubious),
+   and wells without methylated template, are excluded.
+2. **Signal**: unmethylated fraction = 100 × U / (U + M), recalculated from the
+   concentrations. Plates 1 and 2 are pooled.
+3. **Outliers**: a sample is "present" at ≥10 unmethylated copies/µl, a cut that
+   falls in an empty gap of every assay. Present samples above the Tukey fence
+   (Q3 + 1.5 × IQR of log10 %) are excluded. For cg10604646 the fence was set on
+   plate 1, the first plate analysed, which excludes two women; for cg12633739
+   and cg24060527, with too few present samples per plate, it uses both plates
+   and excludes nobody.
+
+### Risk models
+
+The CREW-IMAGO models start from the three `crew_*` sets above. The UCORBIO
+models read `clin_uco_flt_lab_322_dd_mixed.Rdata` from `nat_CVR/data_available_AE`:
+the 322 patients with clinical and plasma ddPCR data, with
+`Unmethylation_CpG1_cfdna`, `_CpG2_cfdna` and `_CpG3_cfdna`, `Combined_Group`,
+`Age`, `Sex`, `Diabetes`, `Hypertension`, `Smoking`, `Statins`,
+`Hypercholesterolemia`, `Total cholesterol`, `HDL`, `Indication` and
+`Indication2` (referral indication, from which the chest-pain type of the CAD
+Consortium score is derived).
 
 ## cfDNA sequencing pipeline
 
@@ -222,7 +300,9 @@ Transcriptomics, epigenetics and single-cell RNA-seq data are available at Datav
 ## Dependencies
 
 Analyses in the paper were run under R 3.6.2 (plaque methylation, bulk and
-single-cell RNA-seq) and R 4.0.5 (cfDNA analyses), with Seurat 3.2.2.
+single-cell RNA-seq) and R 4.0.5 (cfDNA analyses), with Seurat 3.2.2. The
+CREW-IMAGO panels and the risk models were run under R 4.6.0 (ggplot2 4.0.3,
+dplyr 1.1 or later, openxlsx 4.2.8); they need ggplot2 3.5.0 or later.
 
 ```r
 # CRAN
